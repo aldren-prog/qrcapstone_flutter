@@ -8,6 +8,8 @@ final class SavedAppointment {
     required this.id,
     required this.createdAt,
     required this.service,
+    required this.department,
+    required this.doctor,
     required this.date,
     required this.time,
     required this.note,
@@ -17,6 +19,8 @@ final class SavedAppointment {
   final String id;
   final DateTime createdAt;
   final String service;
+  final String department;
+  final String doctor;
   final DateTime date;
   final String time;
   final String note;
@@ -62,6 +66,8 @@ final class AppointmentStore extends ChangeNotifier {
       id: old.id,
       createdAt: old.createdAt,
       service: old.service,
+      department: old.department,
+      doctor: old.doctor,
       date: old.date,
       time: old.time,
       note: old.note,

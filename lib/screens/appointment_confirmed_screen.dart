@@ -7,12 +7,16 @@ class AppointmentConfirmedScreen extends StatelessWidget {
   const AppointmentConfirmedScreen({
     super.key,
     required this.service,
+    required this.department,
+    required this.doctor,
     required this.date,
     required this.time,
     required this.additionalNote,
   });
 
   final String service;
+  final String department;
+  final String doctor;
   final DateTime date;
   final String time;
   final String additionalNote;
@@ -115,6 +119,18 @@ class AppointmentConfirmedScreen extends StatelessWidget {
                                   icon: Icons.medical_services_rounded,
                                   label: 'SERVICE',
                                   value: service,
+                                ),
+                                const Divider(height: 28),
+                                _DetailRow(
+                                  icon: Icons.apartment_rounded,
+                                  label: 'DEPARTMENT',
+                                  value: department,
+                                ),
+                                const Divider(height: 28),
+                                _DetailRow(
+                                  icon: Icons.person_search_rounded,
+                                  label: 'DOCTOR',
+                                  value: doctor,
                                 ),
                                 const Divider(height: 28),
                                 _DetailRow(

@@ -138,7 +138,7 @@ class _HomeDashboardBody extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Super Health Center',
+                    'Health Center',
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: AppColors.textDark,

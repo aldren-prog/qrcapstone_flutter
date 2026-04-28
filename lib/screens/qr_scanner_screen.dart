@@ -70,7 +70,7 @@ class QrScannerScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    'Super Health Center',
+                    'Health Center',
                     textAlign: TextAlign.center,
                     style: textTheme.headlineSmall?.copyWith(
                       color: Colors.white,

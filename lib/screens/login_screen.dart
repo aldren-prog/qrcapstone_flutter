@@ -64,26 +64,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 28),
                       const Center(child: BrandLogo()),
                       const SizedBox(height: 20),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'Super ',
-                              style: textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textDark,
-                              ),
-                            ),
-                            TextSpan(
-                              text: 'Health Center',
-                              style: textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primaryGreenDark,
-                              ),
-                            ),
-                          ],
-                        ),
+                      Text(
+                        'Health Center',
                         textAlign: TextAlign.center,
+                        style: textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryGreenDark,
+                        ),
                       ),
                       const SizedBox(height: 28),
                       Text(

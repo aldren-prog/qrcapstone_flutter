@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Super Health Center — capstone prototype palette (matches design mockup).
+/// Health Center — capstone prototype palette (matches design mockup).
 abstract final class AppColors {
   static const Color mintBackground = Color(0xFFE1F5E1);
   static const Color primaryGreen = Color(0xFF32D732);

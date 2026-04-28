@@ -15,8 +15,17 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   final _noteController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
+  String _selectedDepartment = 'General Medicine';
   String _selectedService = 'Dental Checkup';
+  String? _selectedDoctor;
   String? _selectedTime = '09:00 AM';
+
+  final _departments = const <String>[
+    'General Medicine',
+    'Dental',
+    'Pediatrics',
+    'Laboratory',
+  ];
 
   final _services = const <String>[
     'Dental Checkup',
@@ -34,6 +43,59 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     '02:30 PM',
     '04:00 PM',
   ];
+
+  final Map<String, List<_DoctorOption>> _doctorDirectory = const {
+    'General Medicine': [
+      _DoctorOption('Dr. Maria Santos', true),
+      _DoctorOption('Dr. Kevin Reyes', false),
+      _DoctorOption('Dr. Angela Cruz', true),
+    ],
+    'Dental': [
+      _DoctorOption('Dr. John Dela Paz', true),
+      _DoctorOption('Dr. Sarah Lim', false),
+      _DoctorOption('Dr. Carlo Bautista', true),
+    ],
+    'Pediatrics': [
+      _DoctorOption('Dr. Bea Ramirez', true),
+      _DoctorOption('Dr. Noel Torres', true),
+      _DoctorOption('Dr. Ira Molina', false),
+    ],
+    'Laboratory': [
+      _DoctorOption('Dr. Paolo David', false),
+      _DoctorOption('Dr. Hannah Lee', true),
+      _DoctorOption('Dr. Carlo Mendez', true),
+    ],
+  };
+
+  List<_DoctorOption> get _doctorsForDepartment =>
+      _doctorDirectory[_selectedDepartment] ?? const <_DoctorOption>[];
+
+  void _syncDoctorSelection() {
+    final doctors = _doctorsForDepartment;
+    if (doctors.isEmpty) {
+      _selectedDoctor = null;
+      return;
+    }
+    final stillExists = doctors.any(
+      (d) => d.name == _selectedDoctor && d.available,
+    );
+    if (!stillExists) {
+      String? firstAvailable;
+      for (final d in doctors) {
+        if (d.available) {
+          firstAvailable = d.name;
+          break;
+        }
+      }
+      _selectedDoctor = firstAvailable;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncDoctorSelection();
+  }
 
   @override
   void dispose() {
@@ -127,6 +189,83 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                           ),
                         ),
                         icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Department',
+                        style: textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedDepartment,
+                        items: _departments
+                            .map(
+                              (d) => DropdownMenuItem<String>(
+                                value: d,
+                                child: Text(d),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setState(() {
+                            _selectedDepartment = v;
+                            _syncDoctorSelection();
+                          });
+                        },
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: AppColors.cardWhite,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Colors.grey.shade300),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Colors.grey.shade300),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.primaryGreen,
+                              width: 1.6,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Doctor Availability',
+                        style: textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: _doctorsForDepartment.map((doc) {
+                          final selected =
+                              _selectedDoctor == doc.name && doc.available;
+                          return _DoctorChip(
+                            name: doc.name,
+                            available: doc.available,
+                            selected: selected,
+                            onTap: () {
+                              if (!doc.available) return;
+                              setState(() => _selectedDoctor = doc.name);
+                            },
+                          );
+                        }).toList(),
                       ),
                       const SizedBox(height: 18),
                       Text(
@@ -230,6 +369,15 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                       );
                       return;
                     }
+                    if (_selectedDoctor == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please choose an available doctor.'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                      return;
+                    }
 
                     final id =
                         '${DateTime.now().millisecondsSinceEpoch}_${_selectedService.hashCode}';
@@ -238,6 +386,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                         id: id,
                         createdAt: DateTime.now(),
                         service: _selectedService,
+                        department: _selectedDepartment,
+                        doctor: _selectedDoctor!,
                         date: _selectedDate,
                         time: _selectedTime!,
                         note: note,
@@ -249,6 +399,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                       MaterialPageRoute<void>(
                         builder: (_) => AppointmentConfirmedScreen(
                           service: _selectedService,
+                          department: _selectedDepartment,
+                          doctor: _selectedDoctor!,
                           date: _selectedDate,
                           time: _selectedTime!,
                           additionalNote: note,
@@ -361,6 +513,87 @@ class _TimeChip extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: disabled ? Colors.grey.shade400 : AppColors.textDark,
                 ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DoctorOption {
+  const _DoctorOption(this.name, this.available);
+
+  final String name;
+  final bool available;
+}
+
+class _DoctorChip extends StatelessWidget {
+  const _DoctorChip({
+    required this.name,
+    required this.available,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final bool available;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderColor = !available
+        ? Colors.grey.shade300
+        : (selected ? AppColors.primaryGreen : Colors.grey.shade300);
+    final bg = !available
+        ? Colors.grey.shade100
+        : (selected ? AppColors.priorityTint : AppColors.cardWhite);
+    final textColor = !available ? Colors.grey.shade500 : AppColors.textDark;
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: available ? onTap : null,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: borderColor,
+              width: selected && available ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                available ? Icons.person_rounded : Icons.person_off_rounded,
+                size: 16,
+                color: available
+                    ? AppColors.primaryGreenDark
+                    : Colors.grey.shade500,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                name,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: textColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                available ? 'Available' : 'Unavailable',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: available
+                          ? AppColors.primaryGreenDark
+                          : Colors.grey.shade500,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
           ),
         ),
       ),
