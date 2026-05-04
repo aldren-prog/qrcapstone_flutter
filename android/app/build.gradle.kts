@@ -42,3 +42,9 @@ android {
 flutter {
     source = "../.."
 }
+
+// Allow app to run in fallback mode when Firebase config
+// has not been added on this machine yet.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

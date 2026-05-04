@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
+import '../data/announcements_repository.dart';
+import '../data/patient_profile_store.dart';
+import '../firebase/firebase_bootstrap.dart';
 import '../theme/app_colors.dart';
 import '../widgets/brand_logo.dart';
 import 'announcements_screen.dart';
@@ -22,7 +26,16 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _navIndex = 0;
 
-  void _logoutToLogin() {
+  @override
+  void initState() {
+    super.initState();
+    LiveAnnouncements.instance.ensureListening();
+  }
+
+  Future<void> _logoutToLogin() async {
+    await FirebaseAuth.instance.signOut();
+    await PatientProfileStore.instance.clearSession();
+    if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
       (_) => false,
@@ -44,7 +57,9 @@ class _HomeScreenState extends State<HomeScreen> {
           2 => ProfileScreen(
               key: const ValueKey('profile'),
               onBackToHome: () => setState(() => _navIndex = 0),
-              onLogout: _logoutToLogin,
+              onLogout: () {
+                _logoutToLogin();
+              },
             ),
           3 => NotificationsScreen(
               key: const ValueKey('notifications'),
@@ -265,12 +280,104 @@ class _AnnouncementsEntryCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'See promos, free consultations, medicine assistance, and clinic updates.',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textMuted,
-                        height: 1.35,
-                      ),
+                    AnimatedBuilder(
+                      animation: LiveAnnouncements.instance,
+                      builder: (context, _) {
+                        final feed = LiveAnnouncements.instance;
+                        if (!FirebaseBootstrap.isReady) {
+                          return Text(
+                            'Connect Firebase to see live updates from the clinic.',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.textMuted,
+                              height: 1.35,
+                            ),
+                          );
+                        }
+                        if (feed.listenError != null) {
+                          return Text(
+                            'Could not load preview.',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.textMuted,
+                              height: 1.35,
+                            ),
+                          );
+                        }
+                        if (!feed.receivedFirstSnapshot) {
+                          return Text(
+                            'Loading…',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.textMuted,
+                              height: 1.35,
+                            ),
+                          );
+                        }
+                        final list = feed.items;
+                        if (list.isEmpty) {
+                          return Text(
+                            'No active announcements right now. Tap to open the list.',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.textMuted,
+                              height: 1.35,
+                            ),
+                          );
+                        }
+                        final first = list.first;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (first.isFeatured) ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    margin: const EdgeInsets.only(right: 6, top: 1),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.vibrantGreen
+                                          .withValues(alpha: 0.35),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      'FEATURED',
+                                      style: textTheme.labelSmall?.copyWith(
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.navBarIcon,
+                                        letterSpacing: 0.2,
+                                        fontSize: 9,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    first.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: AppColors.textDark,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              first.dateRangeLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: AppColors.textMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),

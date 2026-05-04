@@ -25,7 +25,6 @@ class _NotificationsScreenState extends State<NotificationsScreen>
   void initState() {
     super.initState();
     _tabs = TabController(length: 2, vsync: this);
-    NotificationStore.instance.seedSampleAnnouncementsIfEmpty();
   }
 
   @override

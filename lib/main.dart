@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'data/announcements_repository.dart';
+import 'firebase/firebase_bootstrap.dart';
 import 'screens/login_screen.dart';
 import 'theme/app_colors.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await FirebaseBootstrap.initialize();
+  // Same Firestore `announcements` collection as the admin web dashboard.
+  LiveAnnouncements.instance.ensureListening();
   runApp(const SuperHealthCenterApp());
 }
 

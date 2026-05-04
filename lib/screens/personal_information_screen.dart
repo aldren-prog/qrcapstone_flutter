@@ -18,7 +18,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
   final _addressController = TextEditingController();
   final _dobController = TextEditingController();
 
-  String _priority = 'Priority: Regular';
+  bool _isPWD = false;
 
   @override
   void initState() {
@@ -29,7 +29,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     _phoneController.text = p.phone;
     _addressController.text = p.address;
     _dobController.text = p.dateOfBirth;
-    _priority = p.priorityLabel;
+    _isPWD = p.isPWD;
   }
 
   @override
@@ -101,28 +101,13 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                 hint: 'YYYY-MM-DD',
               ),
               const SizedBox(height: 14),
-              _FieldLabel(title: 'Priority Status'),
-              DropdownButtonFormField<String>(
-                initialValue: _priority,
-                items: const [
-                  DropdownMenuItem(
-                    value: 'Priority: Regular',
-                    child: Text('Regular'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Priority: Senior',
-                    child: Text('Senior'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Priority: PWD',
-                    child: Text('PWD'),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value == null) return;
-                  setState(() => _priority = value);
-                },
-                decoration: _inputDecoration('Select priority'),
+              SwitchListTile(
+                value: _isPWD,
+                onChanged: (v) => setState(() => _isPWD = v),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('PWD'),
+                subtitle: const Text('Enable if account has PWD priority status'),
+                activeThumbColor: AppColors.primaryGreen,
               ),
               const SizedBox(height: 22),
               SizedBox(
@@ -140,14 +125,19 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                       return;
                     }
 
+                    final dob = _dobController.text.trim();
+                    final isSenior = _isSeniorCitizen(dob);
                     PatientProfileStore.instance.updateProfile(
                       PatientProfile(
                         fullName: fullName,
                         email: _emailController.text.trim(),
                         phone: _phoneController.text.trim(),
                         address: _addressController.text.trim(),
-                        dateOfBirth: _dobController.text.trim(),
-                        priorityLabel: _priority,
+                        dateOfBirth: dob,
+                        isPWD: _isPWD,
+                        isSeniorCitizen: isSenior,
+                        profileImageUrl:
+                            PatientProfileStore.instance.profile.profileImageUrl,
                       ),
                     );
 
@@ -179,25 +169,15 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     );
   }
 
-  InputDecoration _inputDecoration(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      filled: true,
-      fillColor: AppColors.cardWhite,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.primaryGreen, width: 1.6),
-      ),
-    );
+  bool _isSeniorCitizen(String dateOfBirth) {
+    final parsed = DateTime.tryParse(dateOfBirth);
+    if (parsed == null) return false;
+    final now = DateTime.now();
+    var age = now.year - parsed.year;
+    final hadBirthday =
+        (now.month > parsed.month) || (now.month == parsed.month && now.day >= parsed.day);
+    if (!hadBirthday) age--;
+    return age >= 60;
   }
 }
 

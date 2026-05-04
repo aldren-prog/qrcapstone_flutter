@@ -1,7 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
 import '../data/appointment_store.dart';
+import '../data/patient_profile_store.dart';
+import '../firebase/firebase_bootstrap.dart';
+import '../theme/app_colors.dart';
 import 'appointment_confirmed_screen.dart';
 
 class BookAppointmentScreen extends StatefulWidget {
@@ -379,8 +383,31 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                       return;
                     }
 
-                    final id =
-                        '${DateTime.now().millisecondsSinceEpoch}_${_selectedService.hashCode}';
+                    final user = FirebaseAuth.instance.currentUser;
+                    if (user == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please log in to book an appointment.'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                      return;
+                    }
+
+                    final profile = PatientProfileStore.instance.profile;
+                    final patientName = profile.fullName.trim().isNotEmpty
+                        ? profile.fullName.trim()
+                        : (user.displayName ?? 'Patient');
+                    final patientEmail =
+                        user.email ?? profile.email.trim();
+
+                    final id = FirebaseBootstrap.isReady
+                        ? FirebaseFirestore.instance
+                            .collection('appointments')
+                            .doc()
+                            .id
+                        : '${DateTime.now().millisecondsSinceEpoch}_${_selectedService.hashCode}';
+
                     AppointmentStore.instance.addAppointment(
                       SavedAppointment(
                         id: id,
@@ -392,6 +419,9 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                         time: _selectedTime!,
                         note: note,
                         verified: false,
+                        patientUid: user.uid,
+                        patientName: patientName,
+                        patientEmail: patientEmail,
                       ),
                     );
 

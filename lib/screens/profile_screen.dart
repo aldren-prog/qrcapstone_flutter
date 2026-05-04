@@ -54,18 +54,19 @@ class ProfileScreen extends StatelessWidget {
                   final p = PatientProfileStore.instance.profile;
                   return Column(
                     children: [
-                      Container(
-                        width: 108,
-                        height: 108,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF4B5563),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.person_rounded,
-                          color: Colors.white,
-                          size: 68,
-                        ),
+                      CircleAvatar(
+                        radius: 54,
+                        backgroundColor: const Color(0xFF4B5563),
+                        backgroundImage: p.profileImageUrl.isNotEmpty
+                            ? NetworkImage(p.profileImageUrl)
+                            : null,
+                        child: p.profileImageUrl.isEmpty
+                            ? const Icon(
+                                Icons.person_rounded,
+                                color: Colors.white,
+                                size: 68,
+                              )
+                            : null,
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -76,20 +77,15 @@ class ProfileScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.priorityTint,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          p.priorityLabel,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: AppColors.primaryGreenDark,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          if (p.isSeniorCitizen)
+                            _BadgeChip(label: 'Senior Citizen'),
+                          if (p.isPWD) _BadgeChip(label: 'PWD'),
+                          if (!p.isSeniorCitizen && !p.isPWD)
+                            _BadgeChip(label: 'Regular'),
+                        ],
                       ),
                     ],
                   );
@@ -174,6 +170,30 @@ class ProfileScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _BadgeChip extends StatelessWidget {
+  const _BadgeChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.priorityTint,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.primaryGreenDark,
+              fontWeight: FontWeight.w700,
+            ),
       ),
     );
   }
